@@ -1,0 +1,37 @@
+# 1. Bloqueo de indexación solo en dominios espejo y origen
+https://origen.videomusica.es/
+  X-Robots-Tag: noindex, nofollow
+
+https://origen.videomusica.es/*
+  X-Robots-Tag: noindex, nofollow
+
+https://videos-1vy.pages.dev/
+  X-Robots-Tag: noindex, nofollow
+
+https://videos-1vy.pages.dev/*
+  X-Robots-Tag: noindex, nofollow
+
+https://videosvideomusica.netlify.app/
+  X-Robots-Tag: noindex, nofollow
+
+https://videosvideomusica.netlify.app/*
+  X-Robots-Tag: noindex, nofollow
+
+# 2. Reglas de caché (equivalentes a tu vercel.json y firebase.json)
+/Control/*
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+
+/*/images/*
+  Cache-Control: public, max-age=3000002
+
+/images/*
+  Cache-Control: public, max-age=3000000
+
+/IMAGENES/*
+  Cache-Control: public, max-age=3000000
+
+/*.css
+  Cache-Control: public, max-age=86402, s-maxage=32000004
+
+/*.js
+  Cache-Control: public, max-age=86402, s-maxage=32000004
