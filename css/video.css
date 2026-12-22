@@ -1016,6 +1016,146 @@ iPhone 5 or iPod Touch 5th generation styles (you can include your own file if y
 }
 }
 
+/*
+Comienzo buscador Pagefind
+*/
+  /* Contenedor principal: mantiene el tamaño compacto en tu barra azul */
+  #buscador {
+    position: relative;
+    width: 240px; /* Ajusta este ancho si lo quieres más corto o largo */
+    display: inline-block;
+    vertical-align: middle;
+    font-family: Arial, Helvetica, sans-serif;
+  }
+
+  /* Variables de color de Pagefind adaptadas a tu web */
+  #buscador {
+    --pagefind-ui-scale: 0.75;
+    --pagefind-ui-primary: #38bdf8;
+    --pagefind-ui-text: #ffffff;
+    --pagefind-ui-background: #0b253a;
+    --pagefind-ui-border: #38bdf8;
+    --pagefind-ui-tag: #1e3a5f;
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-border-radius: 4px;
+    --pagefind-ui-font: Arial, Helvetica, sans-serif;
+  }
+
+  /* Caja de texto compacta (imita tu input blanco original) */
+  #buscador .pagefind-ui__search-input {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    height: 28px !important;
+    padding: 2px 28px 2px 28px !important;
+    font-size: 13px !important;
+    border: 1px solid #1e6091 !important;
+    border-radius: 3px !important;
+  }
+
+  /* Icono de lupa y botón "Limpiar" ajustados a la altura de 28px */
+  #buscador .pagefind-ui__form::before {
+    top: 7px !important;
+    left: 8px !important;
+    width: 14px !important;
+    height: 14px !important;
+    background-color: #333333 !important;
+  }
+
+  #buscador .pagefind-ui__search-clear {
+    background-color: transparent !important;
+    color: #333333 !important;
+    height: 26px !important;
+    top: 1px !important;
+    right: 4px !important;
+    padding: 0 5px !important;
+    font-size: 11px !important;
+  }
+
+  /* Panel desplegable flotante (no empuja el contenido de la web) */
+  #buscador .pagefind-ui__drawer {
+    position: absolute;
+    top: 34px;
+    right: 0; /* Se alinea a la derecha para no salirse de la pantalla */
+    width: 420px; /* Más ancho que la caja para leer bien los resultados */
+    max-height: 450px;
+    overflow-y: auto;
+    background: rgba(10, 32, 52, 0.97);
+    border: 1px solid #38bdf8;
+    border-radius: 8px;
+    padding: 12px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.85);
+    z-index: 9999;
+    text-align: left;
+  }
+
+  /* Ocultar el desplegable cuando está vacío */
+  #buscador .pagefind-ui__drawer:empty {
+    display: none;
+  }
+
+  /* Estilo de cada resultado individual */
+  #buscador .pagefind-ui__result {
+    padding: 10px 0 !important;
+    border-top: 1px solid rgba(56, 189, 248, 0.25) !important;
+  }
+
+  #buscador .pagefind-ui__result-link {
+    color: #38bdf8 !important; /* Azul cian como los enlaces de tus artistas */
+    font-size: 14px !important;
+    font-weight: bold !important;
+    text-decoration: none !important;
+  }
+
+  #buscador .pagefind-ui__result-link:hover {
+    color: #4ade80 !important; /* Verde claro al pasar el ratón */
+    text-decoration: underline !important;
+  }
+
+  #buscador .pagefind-ui__result-excerpt {
+    color: #e2e8f0 !important;
+    font-size: 12px !important;
+    line-height: 1.4 !important;
+    margin-top: 4px !important;
+  }
+
+  /* Resaltado de la palabra buscada */
+  #buscador mark {
+    background-color: #4ade80 !important;
+    color: #000000 !important;
+    padding: 0 3px;
+    border-radius: 2px;
+    font-weight: bold;
+  }
+
+  #buscador .pagefind-ui__message {
+    color: #94a3b8 !important;
+    font-size: 12px !important;
+    padding: 4px 0 8px 0 !important;
+  }
+
+  /* Ajuste para móviles */
+  @media (max-width: 500px) {
+    #buscador .pagefind-ui__drawer {
+      width: 90vw;
+      right: -20px;
+    }
+  }
+  @media (max-width: 600px) {
+  #buscador .pagefind-ui__drawer {
+    position: absolute;
+    top: 36px;
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    width: 88vw;
+    max-width: 380px;
+    max-height: 60vh;
+    box-sizing: border-box;
+  }
+}
+/*
+Fin buscador Pagefind
+*/
 
 /*
 PRINT STYLESHEET

@@ -27,7 +27,8 @@
     <!-- CSS-->
     
     
-    <link rel="stylesheet" href="css/video.css">
+    <link href="pagefind/pagefind-ui.css" rel="stylesheet">
+<link rel="stylesheet" href="css/video.css">
     <!-- end CSS-->
     <!-- JS-->
     
@@ -69,10 +70,28 @@
    </div>            
    <div class="grid_4" style="padding-bottom:10px"><script type="text/javascript" language="JavaScript1.2" src="Menu/Artistas-mini.js"></script></div>
  <div class="grid_4"> 
-     <center><!-- Begin HTML Searchbox Code -->
-              <form style="margin:2px 0px 5px 5px" method="get" action="search"> <input name="s" size="16" value="" type="text"> <button style="color: #fff; font-size:16px; font-weight: bold; border: #fff 2px solid; background-color: #4d90fe"
-                  type="submit">Buscar</button> </form>
-         <!-- End HTML Searchbox Code --></center>
+     <center><!-- Contenedor del buscador Pagefind-->
+<div id="buscador"></div>
+<script src="pagefind/pagefind-ui.js"></script>
+<script>
+  window.addEventListener('DOMContentLoaded', () => {
+    new PagefindUI({
+      element: "#buscador",
+      showSubResults: false,
+      showImages: false,
+      translations: {
+        placeholder: "Buscar artista o canción...",
+        clear_search: "✕",
+        load_more: "Ver más resultados",
+        zero_results: "Sin resultados para «[SEARCH_TERM]»",
+        many_results: "[COUNT] resultados encontrados",
+        one_result: "1 resultado encontrado",
+        searching: "Buscando..."
+      }
+    });
+  });
+</script>
+<!-- End HTML Searchbox Code --></center>
 </div>
       </div>
 	  <!-- end artistas area -->

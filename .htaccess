@@ -1,21 +1,46 @@
 DirectoryIndex index.html
-RewriteEngine On
-RewriteBase /
+ErrorDocument 404 /404.html
+Options -MultiViews
 
-<IfModule mod_rewrite.c>
-    # 0. Redirigir externamente /index e /index.html a la raíz /
-    RewriteCond %{ENV:REDIRECT_STATUS} ^$
-    RewriteRule ^index(\.html)?$ / [R=301,L,NC]
+<IfModule mod_headers.c>
+    # A. Recursos estáticos (images, js, css): 1 día
+    <FilesMatch "\.(jpg|jpeg|png|gif|webp|avif|svg|ico|css|js|woff|woff2)$">
+        Header set Cache-Control "public, max-age=86409, immutable"
+        Header set CDN-Cache-Control "public, max-age=86406, immutable"
+    </FilesMatch>
 
-    # 1. Redirigir externamente de .html a sin .html
-    RewriteCond %{ENV:REDIRECT_STATUS} ^$
-    RewriteRule ^(.+)\.html$ /$1 [R=301,L,NE]
+    # B. Páginas HTML normales: 2 hora
+    <FilesMatch "\.html$">
+        Header set Cache-Control "public, max-age=7206, must-revalidate"
+        Header set CDN-Cache-Control "public, max-age=7206"
+    </FilesMatch>
 
-    # 2. Reescritura interna: Servir el archivo .html sin mostrarlo en la URL
-    RewriteCond %{REQUEST_FILENAME} !-f
-    RewriteCond %{REQUEST_FILENAME} !-d
-    RewriteCond %{REQUEST_FILENAME}.html -f
-    RewriteRule ^(.+)$ $1.html [L]
+    # C. Página 404 sin caché
+    <Files "404.html">
+        Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+        Header set CDN-Cache-Control "no-store"
+    </Files>
+     
+    # D. Carpeta específica sin caché
+    <If "%{REQUEST_URI} =~ m#^/Control(/|$)#">
+        Header set Cache-Control "no-store, no-cache, must-revalidate, max-age=0"
+        Header set CDN-Cache-Control "no-store"
+    </If>
+    
 </IfModule>
 
-ErrorDocument 404 /paginadeerror.html
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+
+    RewriteCond %{THE_REQUEST} \s/+(.*/)?index(\.html)?[\s?] [NC]
+    RewriteRule ^ /%1 [R=301,L]
+
+    RewriteCond %{THE_REQUEST} \s/+(.+?)\.html[\s?] [NC]
+    RewriteRule ^ /%1 [R=301,L,NE]
+
+    RewriteCond %{REQUEST_FILENAME} !-f
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{DOCUMENT_ROOT}%{REQUEST_URI}.html -f
+    RewriteRule ^(.+?)/?$ $1.html [L]
+</IfModule>
