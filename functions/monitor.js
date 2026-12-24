@@ -64,11 +64,9 @@ export async function onRequest(context) {
   const fallos = resultados.filter((r) => !r.ok);
   const hayCaida = fallos.length > 0;
 
-  // 3. NOTIFICACIONES A TELEGRAM (SOLO UPTIME DOCTOR O ?test=1, NUNCA AL MIRAR EN NAVEGADOR)
+   // 3. NOTIFICACIONES A TELEGRAM (SOLO CUANDO SE LLAMA CON ?alerta=1)
   const urlActual = new URL(context.request.url);
-  const esMonitorExterno =
-    userAgent.toLowerCase().includes("uptimedoctor") ||
-    urlActual.searchParams.get("test") === "1";
+  const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
 
   if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID && esMonitorExterno) {
     const nuevasCaidas = [];
