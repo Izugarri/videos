@@ -1,5 +1,5 @@
 export async function onRequest(context) {
-  // Añade aquí las URLs exactas donde está el texto "Monitor control"
+  // Añade aquí las URLs exactas donde está el texto "Monitor"
   const origenes = [
     "https://videos.videomusica.es/pagefind/Control",
     "https://www.simplyred.es/pagefind/Control",
@@ -8,12 +8,25 @@ export async function onRequest(context) {
 
   const textoEsperado = "Monitor";
 
-  // 2. CONFIGURACIÓN DE TELEGRAM (Leída de forma segura desde Cloudflare; Opcional: déjalo vacío si no quieres avisos)
+  export async function onRequest(context) {
+  // Registro visible en Real-time Logs de Cloudflare
+  const userAgent = context.request.headers.get("user-agent") || "Desconocido";
+  console.log("Consulta recibida en /monitor desde:", userAgent);
+
+  // 1. CONFIGURACIÓN DE ORÍGENES (Sustituye por tus URLs reales)
+  const origenes = [
+    { nombre: "Servidor Principal", url: "https://tudominio.com" },
+    { nombre: "Servidor Secundario", url: "https://tudominio.com" },
+    { nombre: "Base de Datos / API", url: "https://tudominio.com" }
+  ];
+  const textoEsperado = "Monitor control";
+
+  // 2. VARIABLES DE ENTORNO Y KV DESDE CLOUDFLARE PAGES
   const TELEGRAM_BOT_TOKEN = context.env.TELEGRAM_BOT_TOKEN;
   const TELEGRAM_CHAT_ID = context.env.TELEGRAM_CHAT_ID;
+  const kv = context.env.MONITOR_KV;
 
-
-  // Comprobación en paralelo de todos los orígenes
+  // Comprobación simultánea de todos los orígenes
   const resultados = await Promise.all(
     origenes.map(async (item) => {
       const inicio = Date.now();
@@ -60,30 +73,67 @@ export async function onRequest(context) {
   const fallos = resultados.filter((r) => !r.ok);
   const hayCaida = fallos.length > 0;
 
-  // 3. ENVIAR ALERTA A TELEGRAM SI HAY CAÍDA
-  if (hayCaida && TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
-    const listaFallos = fallos
-      .map((f) => `• <b>${f.nombre}</b> (${f.url})\n   Motivo: <code>${f.status}</code> | Texto OK: ${f.textoEncontrado ? "Sí" : "No"}`)
-      .join("\n\n");
+  // 3. GESTIÓN DE ESTADOS EN KV Y NOTIFICACIONES A TELEGRAM (SIN SPAM)
+  if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
+    const nuevasCaidas = [];
+    const recuperados = [];
 
-    const mensaje = `🚨 <b>ALERTA DE CAÍDA DETECTADA</b> 🚨\n\n${listaFallos}`;
+    for (const r of resultados) {
+      const claveKV = `estado:${r.url}`;
+      const estabaCaido = kv ? await kv.get(claveKV) : null;
+
+      if (!r.ok && !estabaCaido) {
+        nuevasCaidas.push(r);
+        if (kv) await kv.put(claveKV, "caido");
+      } else if (r.ok && estabaCaido) {
+        recuperados.push(r);
+        if (kv) await kv.delete(claveKV);
+      }
+    }
+
     const dominioTelegram = "api" + ".telegram.org";
-    const telegramApiUrl = "https://" + dominioTelegram + "/bot" + TELEGRAM_BOT_TOKEN + "/sendMessage";
+    const telegramApiUrl = "https://" + dominioTelegram + "/bot" + TELEGRAM_BOT_TOKEN.trim() + "/sendMessage";
 
+    if (nuevasCaidas.length > 0) {
+      const listaFallos = nuevasCaidas
+        .map((f) => `• <b>${f.nombre}</b> (${f.url})\n   Motivo: <code>${f.status}</code> | Texto OK: ${f.textoEncontrado ? "Sí" : "No"}`)
+        .join("\n\n");
 
-    await fetch(telegramApiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: TELEGRAM_CHAT_ID,
-        text: mensaje,
-        parse_mode: "HTML",
-        disable_web_page_preview: true
-      })
-    }).catch(() => {}); // Evita que un fallo de Telegram rompa la respuesta del monitor
+      const mensajeCaida = `🚨 <b>NUEVA CAÍDA DETECTADA</b> 🚨\n\n${listaFallos}`;
+
+      await fetch(telegramApiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: TELEGRAM_CHAT_ID.toString().trim(),
+          text: mensajeCaida,
+          parse_mode: "HTML",
+          disable_web_page_preview: true
+        })
+      }).catch((err) => console.error("Error enviando caída a Telegram:", err));
+    }
+
+    if (recuperados.length > 0) {
+      const listaRecuperados = recuperados
+        .map((rec) => `• <b>${rec.nombre}</b> (${rec.latencia} ms)`)
+        .join("\n");
+
+      const mensajeOk = `✅ <b>SERVICIO RECUPERADO</b> ✅\n\n${listaRecuperados}`;
+
+      await fetch(telegramApiUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          chat_id: TELEGRAM_CHAT_ID.toString().trim(),
+          text: mensajeOk,
+          parse_mode: "HTML",
+          disable_web_page_preview: true
+        })
+      }).catch((err) => console.error("Error enviando recuperación a Telegram:", err));
+    }
   }
 
-  // 4. GENERAR INTERFAZ VISUAL EN HTML
+  // 4. INTERFAZ VISUAL HTML
   const fechaHora = new Date().toLocaleString("es-ES", { timeZone: "Europe/Madrid" });
   const estadoGlobalTexto = hayCaida ? "CAIDO" : "OK";
 
