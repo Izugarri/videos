@@ -2,9 +2,9 @@ export async function onRequest(context) {
   const userAgent = context.request.headers.get("user-agent") || "Desconocido";
   // Añade aquí las URLs exactas donde está el texto "Monitor"
   const origenes = [
-    "https://videos.videomusica.es/pagefind/Control",
-    "https://www.simplyred.es/pagefind/Control",
-    "https://www.steviewonder.es/pagefind/Control"
+    { nombre: "Videos", url: "https://videos.videomusica.es/pagefind/Control" },
+    { nombre: "Simplyred", url: "https://www.simplyred.es/pagefind/Control" },
+    { nombre: "Steviewonder", url: "https://www.steviewonder.es/pagefind/Control" }
   ];
 
   const textoEsperado = "Monitor";
@@ -194,7 +194,7 @@ export async function onRequest(context) {
     </div>
     <footer>
       Última comprobación: ${fechaHora} · KV: <strong>${kv ? "CONECTADO ✓" : "VACÍO ✗"}</strong><br>
-      Variables detectadas en env: <code>${clavesEnv}</code>
+
     </footer>
   </div>
 </body>

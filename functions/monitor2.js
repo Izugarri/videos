@@ -7,7 +7,7 @@ export async function onRequest(context) {
     { nombre: "Simplyred", url: "https://www.simplyred.es/Control/Controlx?js" },
     { nombre: "Steviewonder", url: "https://www.steviewonder.es/Control/Control?js" }
   ];
-  const textoEsperado = "Monitor control";
+  const textoEsperado = "Monitor";
 
   // 2. VARIABLES DE ENTORNO Y KV
   const TELEGRAM_BOT_TOKEN = context.env.TELEGRAM_BOT_TOKEN;
@@ -194,7 +194,6 @@ export async function onRequest(context) {
     </div>
     <footer>
       Última comprobación: ${fechaHora} · KV: <strong>${kv ? "CONECTADO ✓" : "VACÍO ✗"}</strong><br>
-      Variables detectadas en env: <code>${clavesEnv}</code>
     </footer>
   </div>
 </body>
