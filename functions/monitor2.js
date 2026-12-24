@@ -1,4 +1,5 @@
 export async function onRequest(context) {
+  const userAgent = context.request.headers.get("user-agent") || "Desconocido";
   // 1. CONFIGURACIÓN DE ORÍGENES
   const origenes = [
     { nombre: "Videos", url: "https://videos.videomusica.es/Control/Control?js" },
