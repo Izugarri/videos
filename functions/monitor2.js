@@ -1,32 +1,23 @@
 export async function onRequest(context) {
   const userAgent = context.request.headers.get("user-agent") || "Desconocido";
+
   // 1. CONFIGURACIÓN DE ORÍGENES
   const origenes = [
     { nombre: "Videos", url: "https://videos.videomusica.es/Control/Control?js" },
     { nombre: "Simplyred", url: "https://www.simplyred.es/Control/Controlx?js" },
     { nombre: "Steviewonder", url: "https://www.steviewonder.es/Control/Control?js" }
   ];
-  const textoEsperado = "Monitor";
-
-    export async function onRequest(context) {
-  // Registro visible en Real-time Logs de Cloudflare
-  const userAgent = context.request.headers.get("user-agent") || "Desconocido";
-  console.log("Consulta recibida en /monitor desde:", userAgent);
-
-  // 1. CONFIGURACIÓN DE ORÍGENES (Sustituye por tus URLs reales)
-  const origenes = [
-    { nombre: "Servidor Principal", url: "https://tudominio.com" },
-    { nombre: "Servidor Secundario", url: "https://tudominio.com" },
-    { nombre: "Base de Datos / API", url: "https://tudominio.com" }
-  ];
   const textoEsperado = "Monitor control";
 
-  // 2. VARIABLES DE ENTORNO Y KV DESDE CLOUDFLARE PAGES
+  // 2. VARIABLES DE ENTORNO Y KV
   const TELEGRAM_BOT_TOKEN = context.env.TELEGRAM_BOT_TOKEN;
   const TELEGRAM_CHAT_ID = context.env.TELEGRAM_CHAT_ID;
   const kv = context.env.MONITOR_KV;
 
-  // Comprobación simultánea de todos los orígenes
+  // Diagnóstico de qué variables están llegando realmente a esta implementación
+  const clavesEnv = Object.keys(context.env || {}).join(", ") || "NINGUNA";
+
+  // Comprobación simultánea
   const resultados = await Promise.all(
     origenes.map(async (item) => {
       const inicio = Date.now();
@@ -73,8 +64,13 @@ export async function onRequest(context) {
   const fallos = resultados.filter((r) => !r.ok);
   const hayCaida = fallos.length > 0;
 
-  // 3. GESTIÓN DE ESTADOS EN KV Y NOTIFICACIONES A TELEGRAM (SIN SPAM)
-  if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID) {
+  // 3. NOTIFICACIONES A TELEGRAM (SOLO UPTIME DOCTOR O ?test=1, NUNCA AL MIRAR EN NAVEGADOR)
+  const urlActual = new URL(context.request.url);
+  const esMonitorExterno =
+    userAgent.toLowerCase().includes("uptimedoctor") ||
+    urlActual.searchParams.get("test") === "1";
+
+  if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID && esMonitorExterno) {
     const nuevasCaidas = [];
     const recuperados = [];
 
@@ -110,7 +106,7 @@ export async function onRequest(context) {
           parse_mode: "HTML",
           disable_web_page_preview: true
         })
-      }).catch((err) => console.error("Error enviando caída a Telegram:", err));
+      }).catch(() => {});
     }
 
     if (recuperados.length > 0) {
@@ -129,7 +125,7 @@ export async function onRequest(context) {
           parse_mode: "HTML",
           disable_web_page_preview: true
         })
-      }).catch((err) => console.error("Error enviando recuperación a Telegram:", err));
+      }).catch(() => {});
     }
   }
 
@@ -182,7 +178,7 @@ export async function onRequest(context) {
     .url a { color: #94a3b8; font-size: 0.85rem; text-decoration: none; word-break: break-all; }
     .url a:hover { text-decoration: underline; }
     .meta { display: flex; gap: 1.5rem; margin-top: 0.8rem; font-size: 0.85rem; color: #cbd5e1; flex-wrap: wrap; }
-    footer { margin-top: 2rem; text-align: center; font-size: 0.8rem; color: #64748b; }
+    footer { margin-top: 2rem; text-align: center; font-size: 0.8rem; color: #64748b; line-height: 1.6; }
   </style>
 </head>
 <body>
@@ -196,10 +192,10 @@ export async function onRequest(context) {
     <div class="grid">
       ${tarjetasHTML}
     </div>
-    // Sustituye la línea <footer> en tu monitor.js por esta:
-<footer>
-  Última comprobación: ${fechaHora} · KV: <strong>${kv ? "CONECTADO ✓" : "VACÍO ✗"}</strong>
-</footer>
+    <footer>
+      Última comprobación: ${fechaHora} · KV: <strong>${kv ? "CONECTADO ✓" : "VACÍO ✗"}</strong><br>
+      Variables detectadas en env: <code>${clavesEnv}</code>
+    </footer>
   </div>
 </body>
 </html>`;
