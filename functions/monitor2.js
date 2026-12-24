@@ -195,9 +195,10 @@ export async function onRequest(context) {
     <div class="grid">
       ${tarjetasHTML}
     </div>
-    <footer>
-      Última comprobación: ${fechaHora} (Hora peninsular) · Actualización automática cada 60s
-    </footer>
+    // Sustituye la línea <footer> en tu monitor.js por esta:
+<footer>
+  Última comprobación: ${fechaHora} · KV: <strong>${kv ? "CONECTADO ✓" : "VACÍO ✗"}</strong>
+</footer>
   </div>
 </body>
 </html>`;
