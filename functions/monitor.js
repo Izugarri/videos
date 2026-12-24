@@ -6,7 +6,7 @@ export async function onRequest(context) {
     "https://www.steviewonder.es/pagefind/Control"
   ];
 
-  const textoEsperado = "Monitor control";
+  const textoEsperado = "Monitor";
 
   // 2. CONFIGURACIÓN DE TELEGRAM (Leída de forma segura desde Cloudflare; Opcional: déjalo vacío si no quieres avisos)
   const TELEGRAM_BOT_TOKEN = context.env.TELEGRAM_BOT_TOKEN;

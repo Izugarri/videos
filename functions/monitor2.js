@@ -5,7 +5,7 @@ export async function onRequest(context) {
     { nombre: "Simplyred", url: "https://www.simplyred.es/Control/Controlx?js" },
     { nombre: "Steviewonder", url: "https://www.steviewonder.es/Control/Control?js" }
   ];
-  const textoEsperado = "Monitor control";
+  const textoEsperado = "Monitor";
 
     // 2. CONFIGURACIÓN DE TELEGRAM (Leída de forma segura desde Cloudflare; Opcional: déjalo vacío si no quieres avisos)
   const TELEGRAM_BOT_TOKEN = context.env.TELEGRAM_BOT_TOKEN;
