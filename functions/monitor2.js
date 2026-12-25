@@ -3,9 +3,9 @@ export async function onRequest(context) {
 
   // 1. CONFIGURACIÓN DE ORÍGENES
   const origenes = [
-    { nombre: "Videos", url: "https://videos.videomusica.es/Control/Control?js" },
-    { nombre: "Simplyred", url: "https://www.simplyred.es/Control/Control?js" },
-    { nombre: "Steviewonder", url: "https://www.steviewonder.es/Control/Control?js" }
+    { nombre: "Videos", url: "https://videos.videomusica.es/Control/Control-copia" },
+    { nombre: "Simplyred", url: "https://www.simplyred.es/Control/Control" },
+    { nombre: "Steviewonder", url: "https://www.steviewonder.es/Control/Control" }
   ];
   const textoEsperado = "Monitor";
 
