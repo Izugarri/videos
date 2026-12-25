@@ -3,9 +3,11 @@ export async function onRequest(context) {
 
   // 1. CONFIGURACIÓN DE ORÍGENES
   const origenes = [
-    { nombre: "Videos", url: "https://videos.videomusica.es/Control/Control-copia" },
+    { nombre: "Videos", url: "https://videos.videomusica.es/Control/Control" },
     { nombre: "Simplyred", url: "https://www.simplyred.es/Control/Control" },
-    { nombre: "Steviewonder", url: "https://www.steviewonder.es/Control/Control" }
+    { nombre: "Steviewonder", url: "https://www.steviewonder.es/Control/Control" },
+    { nombre: "CDN Stevie", url: "https://cdn.steviewonder.es/Control/Control" },
+    { nombre: "CDN Simply", url: "https://cdn.simplyred.es/Control/Control" }
   ];
   const textoEsperado = "Monitor";
 
@@ -182,7 +184,7 @@ export async function onRequest(context) {
 <body>
   <div class="container">
     <header>
-      <h1>Estado de Servicios</h1>
+      <h1>Estado de Servicios sitios Web</h1>
       <span class="global-status ${hayCaida ? "global-down" : "global-ok"}">
         ESTADO_GLOBAL: ${estadoGlobalTexto}
       </span>

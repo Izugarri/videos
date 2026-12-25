@@ -182,7 +182,7 @@ export async function onRequest(context) {
 <body>
   <div class="container">
     <header>
-      <h1>Estado de Servicios</h1>
+      <h1>Estado de Servicios Pagefind</h1>
       <span class="global-status ${hayCaida ? "global-down" : "global-ok"}">
         ESTADO_GLOBAL: ${estadoGlobalTexto}
       </span>

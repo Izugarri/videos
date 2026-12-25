@@ -18,8 +18,6 @@ https://videosvideomusica.netlify.app/*
   X-Robots-Tag: noindex, nofollow
 
 # 2. Reglas de caché (equivalentes a tu vercel.json y firebase.json)
-/Control/*
-  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
 
 /*/images/*
   Cache-Control: public, max-age=3000002
@@ -35,3 +33,12 @@ https://videosvideomusica.netlify.app/*
 
 /*.js
   Cache-Control: public, max-age=86402, s-maxage=32000004
+
+/*Control*
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  CDN-Cache-Control: no-store
+
+/*control*
+  Cache-Control: no-store, no-cache, must-revalidate, max-age=0
+  CDN-Cache-Control: no-store
+
