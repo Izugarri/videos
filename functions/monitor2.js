@@ -154,6 +154,7 @@ export async function onRequest(context) {
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow" />
   <meta http-equiv="refresh" content="60">
   <title>Monitor de Estado - ${estadoGlobalTexto}</title>
   <style>
@@ -202,6 +203,7 @@ export async function onRequest(context) {
     headers: {
       "Content-Type": "text/html;charset=UTF-8",
       "Cache-Control": "no-store"
+      "X-Robots-Tag": "noindex, nofollow"
     }
   });
 }
