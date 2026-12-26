@@ -3,14 +3,15 @@ export async function onRequest(context) {
   const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
   const minutoActual = new Date().getMinutes();
 
-  // En minutos PARES (0, 2, 4...), sale al instante sin llamar a los Workers (turno de UptimeFlare)
-  if (esMonitorExterno && minutoActual % 2 === 0) {
-    return new Response("Minuto par: turno de UptimeFlare", {
-      status: 200,
-      headers: { "Cache-Control": "no-store" }
+  // En minutos PARES (0, 2, 4...), sale al instante sin llamar a los Workers (turno de UptimeFlare). Este bloque es si ponemos uptimedoctor que monitorice cada minuto
+  /*
+     if (esMonitorExterno && minutoActual % 2 === 0) {
+     return new Response("Minuto par: turno de UptimeFlare", {
+     status: 200,
+     headers: { "Cache-Control": "no-store" }
     });
-  }
-
+  } 
+  */
   // En minutos IMPARES (1, 3, 5...) o si abres tú el panel sin ?alerta=1, ejecuta la comprobación normal...
 
   // 1. CONFIGURACIÓN DE ORÍGENES (Apuntando a los 3 puentes /health)
