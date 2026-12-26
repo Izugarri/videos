@@ -1,5 +1,17 @@
 export async function onRequest(context) {
-  const userAgent = context.request.headers.get("user-agent") || "Desconocido";
+  const urlActual = new URL(context.request.url);
+  const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
+  const minutoActual = new Date().getMinutes();
+
+  // En minutos PARES (0, 2, 4...), sale al instante sin llamar a los Workers (turno de UptimeFlare)
+  if (esMonitorExterno && minutoActual % 2 === 0) {
+    return new Response("Minuto par: turno de UptimeFlare", {
+      status: 200,
+      headers: { "Cache-Control": "no-store" }
+    });
+  }
+
+  // En minutos IMPARES (1, 3, 5...) o si abres tú el panel sin ?alerta=1, ejecuta la comprobación normal...
 
   // 1. CONFIGURACIÓN DE ORÍGENES (Apuntando a los 3 puentes /health)
   const origenes = [
@@ -14,8 +26,6 @@ export async function onRequest(context) {
   const TELEGRAM_CHAT_ID = context.env.TELEGRAM_CHAT_ID;
   const kv = context.env.MONITOR_KV;
 
-  // Diagnóstico de qué variables están llegando realmente a esta implementación
-  const clavesEnv = Object.keys(context.env || {}).join(", ") || "NINGUNA";
 
   // Comprobación simultánea
   const resultados = await Promise.all(
@@ -65,9 +75,7 @@ export async function onRequest(context) {
   const hayCaida = fallos.length > 0;
 
   // 3. NOTIFICACIONES A TELEGRAM (SOLO CUANDO SE LLAMA CON ?alerta=1)
-  const urlActual = new URL(context.request.url);
-  const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
-
+  
   if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID && esMonitorExterno) {
     const nuevasCaidas = [];
     const recuperados = [];
