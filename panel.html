@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow" />
+  <title>Panel Central de Monitorización</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0b1120;
+      color: #f8fafc;
+      padding: 1rem;
+    }
+    header {
+      max-width: 1400px;
+      margin: 0 auto 1rem auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      background: #1e293b;
+      border-radius: 10px;
+      border: 1px solid #334155;
+    }
+    h1 { font-size: 1.2rem; font-weight: 700; }
+    .links a {
+      color: #38bdf8;
+      text-decoration: none;
+      font-size: 0.85rem;
+      margin-left: 1rem;
+    }
+    .links a:hover { text-decoration: underline; }
+    .dashboard {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1rem;
+    }
+    .frame-box {
+      background: #1e293b;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #334155;
+      display: flex;
+      flex-direction: column;
+    }
+    .frame-box.full {
+      grid-column: 1 / -1;
+    }
+    iframe {
+      width: 100%;
+      border: none;
+      display: block;
+    }
+    .h-top { height: 560px; }
+    .h-bottom { height: 680px; }
+
+    @media (max-width: 900px) {
+      .dashboard { grid-template-columns: 1fr; }
+      .h-top { height: 500px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Centro de Control · Estado de Servicios</h1>
+    <div class="links">
+      <a href="https://videos-1vy.pages.dev/monitor" target="_blank">Sitios Web ↗</a>
+      <a href="https://videos-1vy.pages.dev/monitor2" target="_blank">Pagefind ↗</a>
+      <a href="https://uptimeflare-eaa.pages.dev/" target="_blank">UptimeFlare ↗</a>
+    </div>
+  </header>
+
+  <main class="dashboard">
+    <!-- Arriba izquierda: Monitor Sitios Web -->
+    <div class="frame-box">
+      <iframe class="h-top" src="https://videos-1vy.pages.dev/monitor" title="Monitor Sitios Web" loading="lazy"></iframe>
+    </div>
+
+    <!-- Arriba derecha: Monitor Pagefind -->
+    <div class="frame-box">
+      <iframe class="h-top" src="https://videos-1vy.pages.dev/monitor2" title="Monitor Pagefind" loading="lazy"></iframe>
+    </div>
+
+    <!-- Abajo ancho completo: UptimeFlare -->
+    <div class="frame-box full">
+      <iframe class="h-bottom" src="https://uptimeflare-eaa.pages.dev/" title="UptimeFlare Status" loading="lazy"></iframe>
+    </div>
+  </main>
+
+</body>
+</html>

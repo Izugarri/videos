@@ -1,15 +1,13 @@
 export async function onRequest(context) {
   const userAgent = context.request.headers.get("user-agent") || "Desconocido";
 
-  // 1. CONFIGURACIÓN DE ORÍGENES
+  // 1. CONFIGURACIÓN DE ORÍGENES (Apuntando a los 3 puentes /health)
   const origenes = [
-    { nombre: "Videos", url: "https://videos.videomusica.es/Control/Control" },
-    { nombre: "Simplyred", url: "https://www.simplyred.es/Control/Control" },
-    { nombre: "Steviewonder", url: "https://www.steviewonder.es/Control/Control" },
-    { nombre: "CDN Stevie", url: "https://cdn.steviewonder.es/Control/Control" },
-    { nombre: "CDN Simply", url: "https://cdn.simplyred.es/Control/Control" }
+    { nombre: "Stevie Wonder (Principales)", url: "https://www.steviewonder.es/health" },
+    { nombre: "Simply Red (Principales)",    url: "https://www.simplyred.es/health" },
+    { nombre: "VideoMúsica (Principales)",   url: "https://videos.videomusica.es/health" }
   ];
-  const textoEsperado = "Monitor";
+  const textoEsperado = "OK";
 
   // 2. VARIABLES DE ENTORNO Y KV
   const TELEGRAM_BOT_TOKEN = context.env.TELEGRAM_BOT_TOKEN;
@@ -46,7 +44,7 @@ export async function onRequest(context) {
           nombre: item.nombre,
           url: item.url,
           ok: todoCorrecto,
-          status: respuesta.status,
+          status: todoCorrecto ? respuesta.status : `${respuesta.status} (${contenido.slice(0, 80)})`,
           textoEncontrado: tieneTexto,
           latencia
         };
