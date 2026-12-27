@@ -75,8 +75,13 @@ export async function onRequest(context) {
   const fallos = resultados.filter((r) => !r.ok);
   const hayCaida = fallos.length > 0;
 
-  // 3. NOTIFICACIONES A TELEGRAM (SOLO CUANDO SE LLAMA CON ?alerta=1)
-  
+    // 3. NOTIFICACIONES A TELEGRAM (SOLO CUANDO SE LLAMA CON ?alerta=1)
+  const escaparHTML = (texto) =>
+    String(texto ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+
   if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID && esMonitorExterno) {
     const nuevasCaidas = [];
     const recuperados = [];
@@ -87,52 +92,65 @@ export async function onRequest(context) {
 
       if (!r.ok && !estabaCaido) {
         nuevasCaidas.push(r);
-        if (kv) await kv.put(claveKV, "caido");
       } else if (r.ok && estabaCaido) {
         recuperados.push(r);
-        if (kv) await kv.delete(claveKV);
       }
     }
 
     const dominioTelegram = "api" + ".telegram.org";
     const telegramApiUrl = "https://" + dominioTelegram + "/bot" + TELEGRAM_BOT_TOKEN.trim() + "/sendMessage";
 
+    const enviarMensajeTelegram = async (textoHTML) => {
+      try {
+        const res = await fetch(telegramApiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            chat_id: TELEGRAM_CHAT_ID.toString().trim(),
+            text: textoHTML,
+            parse_mode: "HTML",
+            disable_web_page_preview: true
+          })
+        });
+        const data = await res.json();
+        if (!data?.ok) {
+          console.error("Error API Telegram en Monitor.js:", JSON.stringify(data));
+          return false;
+        }
+        return true;
+      } catch (err) {
+        console.error("Fallo de red Telegram en Monitor.js:", err.message);
+        return false;
+      }
+    };
+
     if (nuevasCaidas.length > 0) {
       const listaFallos = nuevasCaidas
-        .map((f) => `• <b>${f.nombre}</b> (${f.url})\n   Motivo: <code>${f.status}</code> | Texto OK: ${f.textoEncontrado ? "Sí" : "No"}`)
+        .map(
+          (f) =>
+            `• <b>${escaparHTML(f.nombre)}</b> (${escaparHTML(f.url)})\n   Motivo: <code>${escaparHTML(f.status)}</code> | Texto OK: ${f.textoEncontrado ? "Sí" : "No"}`
+        )
         .join("\n\n");
 
       const mensajeCaida = `🚨 <b>NUEVA CAÍDA DETECTADA</b> 🚨\n\n${listaFallos}`;
+      const enviadoOk = await enviarMensajeTelegram(mensajeCaida);
 
-      await fetch(telegramApiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: TELEGRAM_CHAT_ID.toString().trim(),
-          text: mensajeCaida,
-          parse_mode: "HTML",
-          disable_web_page_preview: true
-        })
-      }).catch(() => {});
+      if (enviadoOk && kv) {
+        await Promise.all(nuevasCaidas.map((f) => kv.put(`estado:${f.url}`, "caido")));
+      }
     }
 
     if (recuperados.length > 0) {
       const listaRecuperados = recuperados
-        .map((rec) => `• <b>${rec.nombre}</b> (${rec.latencia} ms)`)
+        .map((rec) => `• <b>${escaparHTML(rec.nombre)}</b> (${rec.latencia} ms)`)
         .join("\n");
 
       const mensajeOk = `✅ <b>SERVICIO RECUPERADO</b> ✅\n\n${listaRecuperados}`;
+      const enviadoOk = await enviarMensajeTelegram(mensajeOk);
 
-      await fetch(telegramApiUrl, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          chat_id: TELEGRAM_CHAT_ID.toString().trim(),
-          text: mensajeOk,
-          parse_mode: "HTML",
-          disable_web_page_preview: true
-        })
-      }).catch(() => {});
+      if (enviadoOk && kv) {
+        await Promise.all(recuperados.map((rec) => kv.delete(`estado:${rec.url}`)));
+      }
     }
   }
 
@@ -145,12 +163,12 @@ export async function onRequest(context) {
       (r) => `
       <div class="card ${r.ok ? "ok" : "down"}">
         <div class="card-header">
-          <span class="title">${r.nombre}</span>
+          <span class="title">${escaparHTML(r.nombre)}</span>
           <span class="badge">${r.ok ? "ONLINE" : "CAÍDO"}</span>
         </div>
         <div class="url"><a href="${r.url}" target="_blank">${r.url}</a></div>
         <div class="meta">
-          <span>HTTP: <strong>${r.status}</strong></span>
+          <span>HTTP: <strong>${escaparHTML(r.status)}</strong></span>
           <span>Texto: <strong>${r.textoEncontrado ? "✓ Correcto" : "✗ No encontrado"}</strong></span>
           <span>Tiempo: <strong>${r.latencia} ms</strong></span>
         </div>
@@ -211,7 +229,7 @@ export async function onRequest(context) {
     status: hayCaida ? 503 : 200,
     headers: {
       "Content-Type": "text/html;charset=UTF-8",
-      "Cache-Control": "no-store"
+      "Cache-Control": "no-store",
       "X-Robots-Tag": "noindex, nofollow"
     }
   });
