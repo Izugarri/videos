@@ -1,5 +1,8 @@
 export async function onRequest(context) {
+  const urlActual = new URL(context.request.url);
+  const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
   const userAgent = context.request.headers.get("user-agent") || "Desconocido";
+
   // Añade aquí las URLs exactas donde está el texto "Monitor"
   const origenes = [
     { nombre: "Videos", url: "https://videos.videomusica.es/pagefind/Control" },
