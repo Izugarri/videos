@@ -132,7 +132,7 @@ export async function onRequest(context) {
         )
         .join("\n\n");
 
-      const mensajeCaida = `🚨 <b>NUEVA CAÍDA DETECTADA</b> 🚨\n\n${listaFallos}`;
+      const mensajeCaida = `🚨 <b>NUEVA CAÍDA DETECTADA JS(webs)</b> 🚨\n\n${listaFallos}`;
       const enviadoOk = await enviarMensajeTelegram(mensajeCaida);
 
       if (enviadoOk && kv) {
@@ -145,7 +145,7 @@ export async function onRequest(context) {
         .map((rec) => `• <b>${escaparHTML(rec.nombre)}</b> (${rec.latencia} ms)`)
         .join("\n");
 
-      const mensajeOk = `✅ <b>SERVICIO RECUPERADO</b> ✅\n\n${listaRecuperados}`;
+      const mensajeOk = `✅ <b>SERVICIO RECUPERADO JS(webs)</b> ✅\n\n${listaRecuperados}`;
       const enviadoOk = await enviarMensajeTelegram(mensajeOk);
 
       if (enviadoOk && kv) {
