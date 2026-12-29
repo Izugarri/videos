@@ -3,11 +3,12 @@ export async function onRequest(context) {
 
   // 1. CONFIGURACIÓN DE ORÍGENES
   const origenes = [
-    { nombre: "Firebase)", url: "https://www.5oils.com/robots.txt?alerta=1" },
-    { nombre: "Vercel",    url: "https://www.barryridlingpainting.com/robots.txt?alerta" },
+    { nombre: "Firebase", url: "https://www.5oils.com/robots.txt?alerta=1" },
+    { nombre: "Vercel",    url: "https://www.barryridlingpainting.com/robots.txt?alerta=1" },
     { nombre: "Render",   url: "https://abvstudios.com/robots.txt?alerta=1" }, 
     { nombre: "Github",   url: "https://onmedic.com/robots.txt?alerta=1" },
-    { nombre: "Netlify",   url: "https://site-builder.netlify.app/robots.txt?alerta=1" } 
+    { nombre: "Netlify",   url: "https://site-builder.netlify.app/robots.txt?alerta=1" }, 
+    { nombre: "Always",   url: "https://assobao.com/robots.txt?alerta=1" } 
   ];
   const textoEsperado = "User-";
 
