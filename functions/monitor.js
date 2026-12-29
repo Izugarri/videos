@@ -26,7 +26,7 @@ export async function onRequest(context) {
       const inicio = Date.now();
       try {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 8000);
+        const timeout = setTimeout(() => controller.abort(), 5000);
 
         const respuesta = await fetch(item.url, {
           method: "GET",
@@ -56,7 +56,7 @@ export async function onRequest(context) {
           nombre: item.nombre,
           url: item.url,
           ok: false,
-          status: error.name === "AbortError" ? "Timeout (>8s)" : "Error de red",
+          status: error.name === "AbortError" ? "Timeout (>5s)" : "Error de red",
           textoEncontrado: false,
           latencia: Date.now() - inicio
         };
