@@ -8,13 +8,13 @@ export async function onRequest(context) {
     { nombre: "Render",   url: "https://abvstudios.com/robots.txt?alerta=1" }, 
     { nombre: "Github",   url: "https://onmedic.com/robots.txt?alerta=1" },
     { nombre: "Netlify",   url: "https://site-builder.netlify.app/robots.txt?alerta=1" }, 
-    { nombre: "Always",   url: "https://assobao.com/robots.txt?alerta=1" } 
+    { nombre: "Always",   url: "https://bigornprod.com/robots.txt?alerta=1" } 
   ];
   const textoEsperado = "User-";
 
   // 2. VARIABLES DE ENTORNO Y KV
-  const TELEGRAM_BOT_TOKEN = context.env.TELEGRAM_BOT_TOKEN;
-  const TELEGRAM_CHAT_ID = context.env.TELEGRAM_CHAT_ID;
+  const TELEGRAM_BOT_TOKEN2 = context.env.TELEGRAM_BOT_TOKEN2;
+  const TELEGRAM_CHAT_ID2 = context.env.TELEGRAM_CHAT_ID2;
   const kv = context.env.MONITOR_KV;
 
   // Diagnóstico de qué variables están llegando realmente a esta implementación
@@ -71,7 +71,7 @@ export async function onRequest(context) {
   const urlActual = new URL(context.request.url);
   const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
 
-  if (TELEGRAM_BOT_TOKEN && TELEGRAM_CHAT_ID && esMonitorExterno) {
+  if (TELEGRAM_BOT_TOKEN2 && TELEGRAM_CHAT_ID2 && esMonitorExterno) {
     const nuevasCaidas = [];
     const recuperados = [];
 
@@ -89,7 +89,7 @@ export async function onRequest(context) {
     }
 
     const dominioTelegram = "api" + ".telegram.org";
-    const telegramApiUrl = "https://" + dominioTelegram + "/bot" + TELEGRAM_BOT_TOKEN.trim() + "/sendMessage";
+    const telegramApiUrl = "https://" + dominioTelegram + "/bot" + TELEGRAM_BOT_TOKEN2.trim() + "/sendMessage";
 
     if (nuevasCaidas.length > 0) {
       const listaFallos = nuevasCaidas
@@ -102,7 +102,7 @@ export async function onRequest(context) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: TELEGRAM_CHAT_ID.toString().trim(),
+          chat_id: TELEGRAM_CHAT_ID2.toString().trim(),
           text: mensajeCaida,
           parse_mode: "HTML",
           disable_web_page_preview: true
@@ -121,7 +121,7 @@ export async function onRequest(context) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          chat_id: TELEGRAM_CHAT_ID.toString().trim(),
+          chat_id: TELEGRAM_CHAT_ID2.toString().trim(),
           text: mensajeOk,
           parse_mode: "HTML",
           disable_web_page_preview: true

@@ -42,3 +42,5 @@ https://videosvideomusica.netlify.app/*
   Cache-Control: no-store, no-cache, must-revalidate, max-age=0
   CDN-Cache-Control: no-store
 
+/pagefind/*
+  Access-Control-Allow-Origin: *
