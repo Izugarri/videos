@@ -132,10 +132,10 @@ export async function onRequest(context) {
           return [host, ms];
         } catch {
           return [host, null];
-        }
+       }
       })
     )
-
+  ]);
   // Guardar historial 24h en KV
   if (kv) {
     try {
