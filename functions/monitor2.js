@@ -32,7 +32,7 @@ export async function onRequest(context) {
         "simplyred.pages.dev",
         "steviewonder-j8gm.onrender.com",
         "videosvideomusica.vercel.app",
-        "simlyred.netlify.app",
+        "simplyred.netlify.app",
         "fresh-fox.cloudvent.net",
         "izugarri.github.io/steviewonder2",
         "izugarri0.gitlab.io/steviewonder",
