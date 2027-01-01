@@ -1,6 +1,7 @@
 export async function onRequest(context) {
   const urlActual = new URL(context.request.url);
   const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
+  const esModoTest = urlActual.searchParams.get("alarma2") === "1";
 
   // 1. CONFIGURACIÓN DE ORÍGENES
   const origenes = [
@@ -19,8 +20,8 @@ export async function onRequest(context) {
   const kv = context.env.MONITOR_KV;
   const claveHistorial = "historial_24h_externos";
 
-  // --- MODO VISUALIZACIÓN (Cuando entras sin ?alerta=1) ---
-  if (!esMonitorExterno) {
+  // --- MODO VISUALIZACIÓN (Solo si no lleva ni ?alerta=1 ni ?alarma2=1) ---
+  if (!esMonitorExterno && !esModoTest) {
     let historial = [];
     if (kv) {
       try {
