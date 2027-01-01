@@ -18,6 +18,14 @@ export async function onRequest(context) {
    // 1B. LISTA ÚNICA DE ORÍGENES (Sin repetir proveedores)
   const gruposOrigenes = [
     {
+      grupo: "Dominios Principales (/health)",
+      lista: [
+        "www.steviewonder.es",
+        "www.simplyred.es",
+        "videos.videomusica.es"
+      ]
+    },
+    {
       grupo: "Plataformas y Orígenes",
       lista: [
         "videosvideomusica1.firebaseapp.com",
