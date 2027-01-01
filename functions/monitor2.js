@@ -227,12 +227,13 @@ export async function onRequest(context) {
       const msgCaida = `🚨 <b>NUEVA CAÍDA DETECTADA JS(webs)</b> 🚨\n\n${listaFallos}`;
       const enviadoOk = await enviarMensajeTelegram(msgCaida);
 
-      if (enviadoOk && kv) {
+            if (enviadoOk && kv) {
         await Promise.all(
-          nuevasCaidas.map((f) => kv.put(`estado:${f.url}`, "caido"))
+          nuevasCaidas.map((f) =>
+            kv.put(`estado:${f.url}`, "caido", { expirationTtl: 3600 })
+          )
         );
       }
-    }
 
     if (recuperados.length > 0) {
       const listaRec = recuperados
