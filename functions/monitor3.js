@@ -1,5 +1,6 @@
 export async function onRequest(context) {
-  const userAgent = context.request.headers.get("user-agent") || "Desconocido";
+  const urlActual = new URL(context.request.url);
+  const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
 
   // 1. CONFIGURACIÓN DE ORÍGENES
   const origenes = [
@@ -16,11 +17,28 @@ export async function onRequest(context) {
   const TELEGRAM_BOT_TOKEN2 = context.env.TELEGRAM_BOT_TOKEN2;
   const TELEGRAM_CHAT_ID2 = context.env.TELEGRAM_CHAT_ID2;
   const kv = context.env.MONITOR_KV;
+  const claveHistorial = "historial_24h_externos";
 
-  // Diagnóstico de qué variables están llegando realmente a esta implementación
-  const clavesEnv = Object.keys(context.env || {}).join(", ") || "NINGUNA";
+  // --- MODO VISUALIZACIÓN (Cuando entras sin ?alerta=1) ---
+  if (!esMonitorExterno) {
+    let historial = [];
+    if (kv) {
+      try {
+        const raw = await kv.get(claveHistorial);
+        if (raw) historial = JSON.parse(raw);
+      } catch (e) {}
+    }
 
-  // Comprobación simultánea
+    return new Response(generarHTMLExternos(origenes, historial), {
+      status: 200,
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store"
+      }
+    });
+  }
+
+  // --- MODO MONITORIZACIÓN (?alerta=1) ---
   const resultados = await Promise.all(
     origenes.map(async (item) => {
       const inicio = Date.now();
@@ -64,14 +82,34 @@ export async function onRequest(context) {
     })
   );
 
+  // Guardar punto en historial_24h_externos (720 puntos = 24h a 2 min)
+  if (kv) {
+    try {
+      const ahoraTexto = new Date().toLocaleTimeString("es-ES", {
+        timeZone: "Europe/Madrid",
+        hour: "2-digit",
+        minute: "2-digit"
+      });
+      const raw = await kv.get(claveHistorial);
+      const historial = raw ? JSON.parse(raw) : [];
+      const mapaTiempos = {};
+
+      for (const r of resultados) {
+        mapaTiempos[r.nombre] = r.ok ? r.latencia : null;
+      }
+
+      historial.push({ t: ahoraTexto, d: mapaTiempos });
+      if (historial.length > 720) historial.shift();
+
+      context.waitUntil(kv.put(claveHistorial, JSON.stringify(historial)));
+    } catch (e) {}
+  }
+
   const fallos = resultados.filter((r) => !r.ok);
   const hayCaida = fallos.length > 0;
 
-  // 3. NOTIFICACIONES A TELEGRAM (SOLO CUANDO SE LLAMA CON ?alerta=1)
-  const urlActual = new URL(context.request.url);
-  const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
-
-  if (TELEGRAM_BOT_TOKEN2 && TELEGRAM_CHAT_ID2 && esMonitorExterno) {
+  // 3. NOTIFICACIONES A TELEGRAM
+  if (TELEGRAM_BOT_TOKEN2 && TELEGRAM_CHAT_ID2) {
     const nuevasCaidas = [];
     const recuperados = [];
 
@@ -88,22 +126,26 @@ export async function onRequest(context) {
       }
     }
 
-    const dominioTelegram = "api" + ".telegram.org";
-    const telegramApiUrl = "https://" + dominioTelegram + "/bot" + TELEGRAM_BOT_TOKEN2.trim() + "/sendMessage";
+    const domTg = ["api", "telegram", "org"].join(".");
+    const urlTg = `https://${domTg}/bot${TELEGRAM_BOT_TOKEN2.trim()}/sendMessage`;
 
     if (nuevasCaidas.length > 0) {
       const listaFallos = nuevasCaidas
-        .map((f) => `• <b>${f.nombre}</b> (${f.url})\n   Motivo: <code>${f.status}</code> | Texto OK: ${f.textoEncontrado ? "Sí" : "No"}`)
+        .map(
+          (f) =>
+            `• <b>${f.nombre}</b> (${f.url})\n   Motivo: <code>${f.status}</code> | ` +
+            `Texto OK: ${f.textoEncontrado ? "Sí" : "No"}`
+        )
         .join("\n\n");
 
-      const mensajeCaida = `🚨 <b>EXTERNOS CAÍDA DETECTADA </b> 🚨\n\n${listaFallos}`;
+      const msgCaida = `🚨 <b>EXTERNOS CAÍDA DETECTADA </b> 🚨\n\n${listaFallos}`;
 
-      await fetch(telegramApiUrl, {
+      await fetch(urlTg, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: TELEGRAM_CHAT_ID2.toString().trim(),
-          text: mensajeCaida,
+          text: msgCaida,
           parse_mode: "HTML",
           disable_web_page_preview: true
         })
@@ -111,18 +153,18 @@ export async function onRequest(context) {
     }
 
     if (recuperados.length > 0) {
-      const listaRecuperados = recuperados
+      const listaRec = recuperados
         .map((rec) => `• <b>${rec.nombre}</b> (${rec.latencia} ms)`)
         .join("\n");
 
-      const mensajeOk = `✅ <b>EXTERNOS SERVICIO RECUPERADO</b> ✅\n\n${listaRecuperados}`;
+      const msgOk = `✅ <b>EXTERNOS SERVICIO RECUPERADO</b> ✅\n\n${listaRec}`;
 
-      await fetch(telegramApiUrl, {
+      await fetch(urlTg, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           chat_id: TELEGRAM_CHAT_ID2.toString().trim(),
-          text: mensajeOk,
+          text: msgOk,
           parse_mode: "HTML",
           disable_web_page_preview: true
         })
@@ -130,81 +172,139 @@ export async function onRequest(context) {
     }
   }
 
-  // 4. INTERFAZ VISUAL HTML
-  const fechaHora = new Date().toLocaleString("es-ES", { timeZone: "Europe/Madrid" });
-  const estadoGlobalTexto = hayCaida ? "CAIDO" : "OK";
+  // 4. RESPUESTA FINAL PARA EL MONITOR EXTERNO
+  const cabecera = hayCaida ? "ESTADO_GLOBAL: FALLO" : "ESTADO_GLOBAL: OK";
+  const resumen = resultados
+    .map((r) => `${r.ok ? "OK" : "FALLO"} - ${r.nombre} (${r.latencia}ms)`)
+    .join(" | ");
 
-  const tarjetasHTML = resultados
-    .map(
-      (r) => `
-      <div class="card ${r.ok ? "ok" : "down"}">
-        <div class="card-header">
-          <span class="title">${r.nombre}</span>
-          <span class="badge">${r.ok ? "ONLINE" : "CAÍDO"}</span>
-        </div>
-        <div class="url"><a href="${r.url}" target="_blank">${r.url}</a></div>
-        <div class="meta">
-          <span>HTTP: <strong>${r.status}</strong></span>
-          <span>Texto: <strong>${r.textoEncontrado ? "✓ Correcto" : "✗ No encontrado"}</strong></span>
-          <span>Tiempo: <strong>${r.latencia} ms</strong></span>
-        </div>
-      </div>`
-    )
+  return new Response(`${cabecera} | ${resumen}`, {
+    status: hayCaida ? 500 : 200,
+    headers: { "Cache-Control": "no-store" }
+  });
+}
+function generarHTMLExternos(origenes, historial) {
+  const hostCdn = ["cdn", "jsdelivr", "net"].join(".");
+  const pathCdn = ["npm", "chart.js"].join("/");
+  const cdnChart = `https://${hostCdn}/${pathCdn}`;
+  const etiquetas = JSON.stringify(historial.map((h) => h.t));
+
+  const tarjetas = origenes
+    .map((item, idx) => {
+      const canvasId = `ext_${idx}`;
+      const dominioLimpio = new URL(item.url).hostname;
+      const serie = historial.map((h) =>
+        h.d && item.nombre in h.d ? h.d[item.nombre] : undefined
+      );
+      const validos = serie.filter((v) => typeof v === "number");
+      const ultimo = validos.length ? validos[validos.length - 1] : null;
+      const media = validos.length
+        ? Math.round(validos.reduce((a, b) => a + b, 0) / validos.length)
+        : null;
+
+      const estadoBadge =
+        ultimo !== null
+          ? `<span class="ok">${ultimo} ms <small>(media ${media} ms)</small></span>`
+          : `<span class="err">Sin datos / Caído</span>`;
+
+      const serieChart = JSON.stringify(
+        serie.map((v) => (v === undefined ? null : v))
+      );
+
+      return `
+        <div class="card">
+          <div class="top">
+            <span class="host">${item.nombre} <small class="dom">(${dominioLimpio})</small></span>
+            ${estadoBadge}
+          </div>
+          <canvas id="${canvasId}" height="85"></canvas>
+          <script>
+            new Chart(document.getElementById('${canvasId}'), {
+              type: 'line',
+              data: {
+                labels: ${etiquetas},
+                datasets: [{
+                  data: ${serieChart},
+                  borderColor: '#a78bfa',
+                  backgroundColor: 'rgba(167, 139, 250, 0.14)',
+                  borderWidth: 1.8,
+                  pointRadius: 0,
+                  pointHitRadius: 6,
+                  spanGaps: true,
+                  fill: true,
+                  tension: 0.25
+                }]
+              },
+              options: {
+                animation: false,
+                plugins: { legend: { display: false } },
+                scales: {
+                  x: {
+                    ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } },
+                    grid: { display: false }
+                  },
+                  y: {
+                    beginAtZero: true,
+                    ticks: { color: '#64748b', font: { size: 10 } },
+                    grid: { color: '#1e293b' }
+                  }
+                }
+              }
+            });
+          </script>
+        </div>`;
+    })
     .join("");
 
-  const html = `<!DOCTYPE html>
-<html lang="es">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="refresh" content="60">
-  <title>Monitor de Estado - ${estadoGlobalTexto}</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 2rem; }
-    .container { max-width: 800px; margin: 0 auto; }
-    header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding-bottom: 1rem; margin-bottom: 1.5rem; flex-wrap: wrap; gap: 1rem; }
-    h1 { margin: 0; font-size: 1.5rem; }
-    .global-status { padding: 0.4rem 0.9rem; border-radius: 999px; font-weight: bold; font-size: 0.9rem; }
-    .global-ok { background: #065f46; color: #34d399; border: 1px solid #10b981; }
-    .global-down { background: #7f1d1d; color: #fca5a5; border: 1px solid #ef4444; }
-    .grid { display: grid; gap: 1rem; }
-    .card { background: #1e293b; border-radius: 10px; padding: 1.2rem; border-left: 6px solid; }
-    .card.ok { border-color: #10b981; }
-    .card.down { border-color: #ef4444; background: #2a161d; }
-    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.4rem; }
-    .title { font-weight: 700; font-size: 1.1rem; }
-    .badge { font-size: 0.75rem; font-weight: 800; padding: 0.2rem 0.6rem; border-radius: 4px; }
-    .ok .badge { background: rgba(16, 185, 129, 0.2); color: #34d399; }
-    .down .badge { background: rgba(239, 68, 68, 0.2); color: #f87171; }
-    .url a { color: #94a3b8; font-size: 0.85rem; text-decoration: none; word-break: break-all; }
-    .url a:hover { text-decoration: underline; }
-    .meta { display: flex; gap: 1.5rem; margin-top: 0.8rem; font-size: 0.85rem; color: #cbd5e1; flex-wrap: wrap; }
-    footer { margin-top: 2rem; text-align: center; font-size: 0.8rem; color: #64748b; line-height: 1.6; }
-  </style>
-</head>
-<body>
-  <div class="container">
-    <header>
-      <h1>Estado de Servicios sitios Web</h1>
-      <span class="global-status ${hayCaida ? "global-down" : "global-ok"}">
-        ESTADO_GLOBAL: ${estadoGlobalTexto}
-      </span>
-    </header>
-    <div class="grid">
-      ${tarjetasHTML}
+  return `<!DOCTYPE html>
+  <html lang="es">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Proveedores Externos (24h)</title>
+    <script src="${cdnChart}"></script>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        background: #090d16;
+        color: #f1f5f9;
+        margin: 0;
+        padding: 18px;
+      }
+      h1 { font-size: 1.25rem; margin: 0 0 6px; }
+      .sub { color: #94a3b8; font-size: 0.85rem; margin-bottom: 20px; }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+        gap: 14px;
+      }
+      .card {
+        background: #111827;
+        border-radius: 10px;
+        padding: 12px;
+        border: 1px solid #1f2937;
+      }
+      .top {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 8px;
+        font-size: 0.85rem;
+      }
+      .host { font-weight: 600; }
+      .dom { color: #94a3b8; font-weight: 400; font-size: 0.78rem; }
+      .ok { color: #4ade80; font-weight: 600; white-space: nowrap; }
+      .ok small { color: #94a3b8; font-weight: 400; }
+      .err { color: #f87171; font-weight: 600; white-space: nowrap; }
+    </style>
+  </head>
+  <body>
+    <h1>🌐 Latencia de Proveedores Externos (Últimas 24 horas)</h1>
+    <div class="sub">
+      Muestreo cada 2 min · Puntos guardados: ${historial.length}/720
     </div>
-    <footer>
-      Última comprobación: ${fechaHora} · KV: <strong>${kv ? "CONECTADO ✓" : "VACÍO ✗"}</strong><br>
-    </footer>
-  </div>
-</body>
-</html>`;
-
-  return new Response(html, {
-    status: hayCaida ? 503 : 200,
-    headers: {
-      "Content-Type": "text/html;charset=UTF-8",
-      "Cache-Control": "no-store"
-    }
-  });
+    <div class="grid">${tarjetas}</div>
+  </body>
+  </html>`;
 }
