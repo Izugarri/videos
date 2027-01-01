@@ -1,9 +1,9 @@
 export async function onRequest(context) {
-  const urlActual = new URL(context.request.url);
+    const urlActual = new URL(context.request.url);
   const esMonitorExterno = urlActual.searchParams.get("alerta") === "1";
   const esModoTest = urlActual.searchParams.get("alarma2") === "1";
-
-  // 1. CONFIGURACIÓN DE ORÍGENES
+  
+    // 1. CONFIGURACIÓN DE ORÍGENES
   const origenes = [
     { nombre: "Firebase", url: "https://www.5oils.com/robots.txt?alerta=1" },
     { nombre: "Vercel",    url: "https://www.barryridlingpainting.com/robots.txt?alerta=1" },
@@ -22,6 +22,7 @@ export async function onRequest(context) {
 
   // --- MODO VISUALIZACIÓN (Solo si no lleva ni ?alerta=1 ni ?alarma2=1) ---
   if (!esMonitorExterno && !esModoTest) {
+    // ... aquí sigue tu código que lee KV y devuelve generarHTML24h ...
     let historial = [];
     if (kv) {
       try {
@@ -83,8 +84,9 @@ export async function onRequest(context) {
     })
   );
 
-  // Guardar punto en historial_24h_externos (720 puntos = 24h a 2 min)
-  if (kv) {
+  // Guardar punto en historial_24h_externos (1 vez cada 6 min -> 240 puntos = 24h)
+  const minutoActual = new Date().getMinutes();
+  if (kv && minutoActual % 6 < 2) {
     try {
       const ahoraTexto = new Date().toLocaleTimeString("es-ES", {
         timeZone: "Europe/Madrid",
@@ -100,7 +102,7 @@ export async function onRequest(context) {
       }
 
       historial.push({ t: ahoraTexto, d: mapaTiempos });
-      if (historial.length > 720) historial.shift();
+      if (historial.length > 240) historial.shift();
 
       context.waitUntil(kv.put(claveHistorial, JSON.stringify(historial)));
     } catch (e) {}
@@ -109,21 +111,41 @@ export async function onRequest(context) {
   const fallos = resultados.filter((r) => !r.ok);
   const hayCaida = fallos.length > 0;
 
-  // 3. NOTIFICACIONES A TELEGRAM
-  if (TELEGRAM_BOT_TOKEN2 && TELEGRAM_CHAT_ID2) {
+  // 3. NOTIFICACIONES A TELEGRAM (Solo con ?alerta=1)
+  if (TELEGRAM_BOT_TOKEN2 && TELEGRAM_CHAT_ID2 && esMonitorExterno) {
     const nuevasCaidas = [];
     const recuperados = [];
+    const cache = caches.default;
 
     for (const r of resultados) {
       const claveKV = `estado:${r.url}`;
-      const estabaCaido = kv ? await kv.get(claveKV) : null;
+      const urlCache = new URL(`https://lock.local{encodeURIComponent(r.url)}`);
+
+      let estabaCaido = false;
+      try {
+        if (kv) estabaCaido = Boolean(await kv.get(claveKV));
+      } catch (e) {}
+
+      if (!estabaCaido) {
+        const hit = await cache.match(urlCache);
+        if (hit) estabaCaido = true;
+      }
 
       if (!r.ok && !estabaCaido) {
         nuevasCaidas.push(r);
-        if (kv) await kv.put(claveKV, "caido");
+        try {
+          if (kv) await kv.put(claveKV, "caido", { expirationTtl: 3600 });
+        } catch (e) {}
+        await cache.put(
+          urlCache,
+          new Response("caido", { headers: { "Cache-Control": "max-age=3600" } })
+        );
       } else if (r.ok && estabaCaido) {
         recuperados.push(r);
-        if (kv) await kv.delete(claveKV);
+        try {
+          if (kv) await kv.delete(claveKV);
+        } catch (e) {}
+        await cache.delete(urlCache);
       }
     }
 
@@ -303,7 +325,7 @@ function generarHTMLExternos(origenes, historial) {
   <body>
     <h1>🌐 Latencia de Proveedores Externos (Últimas 24 horas)</h1>
     <div class="sub">
-      Muestreo cada 2 min · Puntos guardados: ${historial.length}/720
+      Muestreo cada 6 min · Puntos guardados: ${historial.length}/240
     </div>
     <div class="grid">${tarjetas}</div>
   </body>
