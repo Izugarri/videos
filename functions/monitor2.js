@@ -124,7 +124,7 @@ export async function onRequest(context) {
     ),
 
         Promise.all(
-      gruposOrigenes[0].lista.map(async (host) => {
+      gruposOrigenes[1].lista.map(async (host) => {
         const inicio = Date.now();
         try {
           const res = await fetch(`https://${host}/${rutaControl}`, {
