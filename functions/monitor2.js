@@ -144,15 +144,22 @@ export async function onRequest(context) {
       })
     )
   ]);
-  // Guardar historial 24h en KV
-  if (kv) {
+  // Guardar historial 24h en KV (1 vez cada 6 min -> 240 puntos = 24h)
+  const minutoActual = new Date().getMinutes();
+  if (kv && minutoActual % 6 < 2) {
     try {
       const raw = await kv.get("historial_24h_origenes");
       const historial = raw ? JSON.parse(raw) : [];
       const mapaTiempos = Object.fromEntries(medicionesGrupo);
 
+      // Añade los tiempos de los 3 Dominios Principales (/health)
+      for (const r of resultados) {
+        const host = new URL(r.url).hostname;
+        mapaTiempos[host] = r.ok ? r.latencia : null;
+      }
+
       historial.push({ t: ahoraTexto, d: mapaTiempos });
-      if (historial.length > 720) historial.shift();
+      if (historial.length > 240) historial.shift();
 
       context.waitUntil(
         kv.put("historial_24h_origenes", JSON.stringify(historial))
