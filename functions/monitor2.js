@@ -243,15 +243,17 @@ export async function onRequest(context) {
     }
   }
 
-  // 4. RESPUESTA FINAL OBLIGATORIA
-const resumen = resultados
-  .map((r) => `${r.ok ? "OK" : "FALLO"} - ${r.nombre} (${r.latencia}ms)`)
-  .join(" | ");
+    // 4. RESPUESTA FINAL OBLIGATORIA
+  const cabeceraGlobal = hayCaida ? "ESTADO_GLOBAL: FALLO" : "ESTADO_GLOBAL: OK";
+  const resumen = resultados
+    .map((r) => `${r.ok ? "OK" : "FALLO"} - ${r.nombre} (${r.latencia}ms)`)
+    .join(" | ");
 
-return new Response(`${resumen} | Plataformas medidas`, {
-  status: hayCaida ? 500 : 200,
-  headers: { "Cache-Control": "no-store" }
-});
+  return new Response(`${cabeceraGlobal} | ${resumen} | Plataformas medidas`, {
+    status: hayCaida ? 500 : 200,
+    headers: { "Cache-Control": "no-store" }
+  });
+
 }
 function generarHTML24h(gruposOrigenes, historial) {
   const hostCdn = ["cdn", "jsdelivr", "net"].join(".");
