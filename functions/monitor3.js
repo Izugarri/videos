@@ -111,41 +111,34 @@ export async function onRequest(context) {
   const fallos = resultados.filter((r) => !r.ok);
   const hayCaida = fallos.length > 0;
 
-  // 3. NOTIFICACIONES A TELEGRAM (Solo con ?alerta=1)
+   // 3. NOTIFICACIONES A TELEGRAM (Con enfriamiento de 30 min para evitar ping-pong)
   if (TELEGRAM_BOT_TOKEN2 && TELEGRAM_CHAT_ID2 && esMonitorExterno) {
     const nuevasCaidas = [];
     const recuperados = [];
-    const cache = caches.default;
+    const COOLDOWN_MS = 30 * 60 * 1000; // 30 minutos mínimo entre avisos del mismo sitio
+    const ahora = Date.now();
 
     for (const r of resultados) {
       const claveKV = `estado:${r.url}`;
-      const urlCache = new URL(`https://lock.local{encodeURIComponent(r.url)}`);
-
-      let estabaCaido = false;
+      let rawEstado = null;
       try {
-        if (kv) estabaCaido = Boolean(await kv.get(claveKV));
+        if (kv) rawEstado = await kv.get(claveKV);
       } catch (e) {}
 
-      if (!estabaCaido) {
-        const hit = await cache.match(urlCache);
-        if (hit) estabaCaido = true;
-      }
+      const [estadoPrevio, tsStr] = rawEstado ? rawEstado.split(":") : ["ok", "0"];
+      const ultimoAviso = parseInt(tsStr || "0", 10);
+      const enEnfriamiento = (ahora - ultimoAviso) < COOLDOWN_MS;
 
-      if (!r.ok && !estabaCaido) {
+      if (!r.ok && estadoPrevio !== "caido" && !enEnfriamiento) {
         nuevasCaidas.push(r);
         try {
-          if (kv) await kv.put(claveKV, "caido", { expirationTtl: 3600 });
+          if (kv) await kv.put(claveKV, `caido:${ahora}`);
         } catch (e) {}
-        await cache.put(
-          urlCache,
-          new Response("caido", { headers: { "Cache-Control": "max-age=3600" } })
-        );
-      } else if (r.ok && estabaCaido) {
+      } else if (r.ok && estadoPrevio === "caido" && !enEnfriamiento) {
         recuperados.push(r);
         try {
-          if (kv) await kv.delete(claveKV);
+          if (kv) await kv.put(claveKV, `ok:${ahora}`, { expirationTtl: 3600 });
         } catch (e) {}
-        await cache.delete(urlCache);
       }
     }
 
