@@ -111,7 +111,7 @@ export async function onRequest(context) {
   const fallos = resultados.filter((r) => !r.ok);
   const hayCaida = fallos.length > 0;
 
-   // 3. NOTIFICACIONES A TELEGRAM (Con enfriamiento de 30 min para evitar ping-pong)
+  // 3. NOTIFICACIONES A TELEGRAM (Con enfriamiento de 30 min para evitar ping-pong)
   if (TELEGRAM_BOT_TOKEN2 && TELEGRAM_CHAT_ID2 && esMonitorExterno) {
     const nuevasCaidas = [];
     const recuperados = [];
@@ -141,6 +141,7 @@ export async function onRequest(context) {
         } catch (e) {}
       }
     }
+
 
     const domTg = ["api", "telegram", "org"].join(".");
     const urlTg = `https://${domTg}/bot${TELEGRAM_BOT_TOKEN2.trim()}/sendMessage`;
