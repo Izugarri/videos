@@ -359,7 +359,7 @@ function generarHTML24h(gruposOrigenes, historial) {
       }
       .grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+        grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
         gap: 14px;
       }
       .card {
