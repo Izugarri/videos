@@ -234,6 +234,7 @@ export async function onRequest(context) {
           )
         );
       }
+      }
 
     if (recuperados.length > 0) {
       const listaRec = recuperados
