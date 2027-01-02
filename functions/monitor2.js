@@ -144,26 +144,31 @@ export async function onRequest(context) {
       })
     )
   ]);
-  // Guardar historial 24h en KV (1 vez cada 6 min -> 240 puntos = 24h)
-  const minutoActual = new Date().getMinutes();
-  if (kv && minutoActual % 6 < 2) {
+  // Guardar historial 24h en KV (1 vez cada 6 min -> 240 puntos = 24h)(if (kv && minutoActual % 6 < 2)- if (kv && minutoActual % 4 === 1) cada 4 minutos en impares)
+    const minutoActual = new Date().getMinutes();
+  if (kv && minutoActual % 4 === 1) {
     try {
       const raw = await kv.get("historial_24h_origenes");
       const historial = raw ? JSON.parse(raw) : [];
-      const mapaTiempos = Object.fromEntries(medicionesGrupo);
+      
+      // Evita guardar dos veces en el mismo minuto si hay múltiples peticiones
+      const ultimoPunto = historial[historial.length - 1];
+      if (!ultimoPunto || ultimoPunto.t !== ahoraTexto) {
+        const mapaTiempos = Object.fromEntries(medicionesGrupo);
 
-      // Añade los tiempos de los 3 Dominios Principales (/health)
-      for (const r of resultados) {
-        const host = new URL(r.url).hostname;
-        mapaTiempos[host] = r.ok ? r.latencia : null;
+        // Añade los tiempos de los 3 Dominios Principales (/health)
+        for (const r of resultados) {
+          const host = new URL(r.url).hostname;
+          mapaTiempos[host] = r.ok ? r.latencia : null;
+        }
+
+        historial.push({ t: ahoraTexto, d: mapaTiempos });
+        if (historial.length > 360) historial.shift();
+
+        context.waitUntil(
+          kv.put("historial_24h_origenes", JSON.stringify(historial))
+        );
       }
-
-      historial.push({ t: ahoraTexto, d: mapaTiempos });
-      if (historial.length > 240) historial.shift();
-
-      context.waitUntil(
-        kv.put("historial_24h_origenes", JSON.stringify(historial))
-      );
     } catch (e) {}
   }
 
@@ -400,7 +405,7 @@ function generarHTML24h(gruposOrigenes, historial) {
   <body>
     <h1>⏱️ Latencia por origen (Últimas 24 horas)</h1>
     <div class="sub">
-      Muestreo rotativo cada 6 min por servidor · Puntos guardados: ${historial.length}/720
+      Muestreo cada 4 min por servidor · Puntos guardados: ${historial.length}360
     </div>
     ${seccionesHTML}
   </body>
