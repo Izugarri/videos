@@ -144,9 +144,9 @@ export async function onRequest(context) {
       })
     )
   ]);
-  // Guardar historial 24h en KV (1 vez cada 6 min -> 240 puntos = 24h)(if (kv && minutoActual % 6 < 2)- if (kv && minutoActual % 4 === 1) cada 4 minutos en impares)
+  // Guardar historial 24h en KV (1 vez cada 6 min -> 240 puntos = 24h)(if (kv && minutoActual % 6 < 2)- if (kv && minutoActual % 4 === 2) cada 4 minutos en pares)
     const minutoActual = new Date().getMinutes();
-  if (kv && minutoActual % 4 === 1) {
+  if (kv && minutoActual % 4 === 2) {
     try {
       const raw = await kv.get("historial_24h_origenes");
       const historial = raw ? JSON.parse(raw) : [];
