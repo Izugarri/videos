@@ -239,34 +239,35 @@ function generarHTMLExternos(origenes, historial) {
             new Chart(document.getElementById('${canvasId}'), {
               type: 'line',
               data: {
-                labels: ${etiquetas},
-                datasets: [{
-                  data: ${serieChart},
-                  borderColor: '#a78bfa',
-                  backgroundColor: 'rgba(167, 139, 250, 0.14)',
-                  borderWidth: 1.8,
-                  pointRadius: 0,
-                  pointHitRadius: 6,
-                  spanGaps: true,
-                  fill: true,
-                  tension: 0.25
-                }]
-              },
-              options: {
-                animation: false,
-                plugins: { legend: { display: false } },
-                scales: {
-                  x: {
-                    ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } },
-                    grid: { display: false }
+                    labels: ${etiquetas},
+                    datasets: [{
+                      data: ${serieChart},
+                      borderColor: '#38bdf8',
+                      backgroundColor: 'rgba(56, 189, 248, 0.12)',
+                      borderWidth: 1.8,
+                      pointRadius: 0,
+                      pointHitRadius: 6,
+                      spanGaps: false,
+                      fill: true,
+                      tension: 0.25
+                    }]
                   },
-                  y: {
-                    beginAtZero: true,
-                    ticks: { color: '#64748b', font: { size: 10 } },
-                    grid: { color: '#1e293b' }
+                  options: {
+                    animation: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                      x: {
+                        ticks: { color: '#64748b', maxTicksLimit: 6, font: { size: 10 } },
+                        grid: { display: false }
+                      },
+                      y: {
+                        beginAtZero: true,
+                        suggestedMax: 1000,
+                        ticks: { color: '#64748b', font: { size: 10 } },
+                        grid: { color: '#1e293b' }
+                      }
+                    }
                   }
-                }
-              }
             });
           </script>
         </div>`;
