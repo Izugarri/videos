@@ -46,7 +46,7 @@ export async function onRequest(context) {
       const inicio = Date.now();
       try {
         const controller = new AbortController();
-        const timeout = setTimeout(() => controller.abort(), 4000);
+        const timeout = setTimeout(() => controller.abort(), 7000);
 
         const respuesta = await fetch(item.url, {
           method: "GET",
