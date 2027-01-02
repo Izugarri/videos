@@ -312,7 +312,7 @@ function generarHTML24h(gruposOrigenes, historial) {
                       borderWidth: 1.8,
                       pointRadius: 0,
                       pointHitRadius: 6,
-                      spanGaps: true,
+                      spanGaps: false,
                       fill: true,
                       tension: 0.25
                     }]
@@ -327,6 +327,7 @@ function generarHTML24h(gruposOrigenes, historial) {
                       },
                       y: {
                         beginAtZero: true,
+                        suggestedMax: 1000,
                         ticks: { color: '#64748b', font: { size: 10 } },
                         grid: { color: '#1e293b' }
                       }
